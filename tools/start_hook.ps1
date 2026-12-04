@@ -1,19 +1,45 @@
+param(
+    [switch]$Fixed,
+    [ValidateSet('1', '2', 'qq', 'wechat')]
+    [string]$Target,
+    [double]$Duration,
+    [double]$Interval,
+    [string]$Addr
+)
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-Write-Host 'Choose target: [1] QQ   [2] WeChat' -ForegroundColor Cyan
-$sel = Read-Host 'Enter 1 or 2 (blank = 1 QQ)'
-if ([string]::IsNullOrWhiteSpace($sel)) { $sel = '1' }
-$sel = $sel.Trim()
-if ($sel -eq '2') {
+# No arguments: original behavior. QQ -> tools\wait_opensdk.py.
+# With -Fixed or -Duration/-Interval/-Addr: QQ -> tools\wait_opensdk_fixed.py.
+$sel = $Target
+if ([string]::IsNullOrWhiteSpace($sel)) {
+    Write-Host 'Choose target: [1] QQ   [2] WeChat' -ForegroundColor Cyan
+    $sel = Read-Host 'Enter 1 or 2 (blank = 1 QQ)'
+    if ([string]::IsNullOrWhiteSpace($sel)) { $sel = '1' }
+}
+$sel = $sel.Trim().ToLower()
+
+if ($sel -eq '2' -or $sel -eq 'wechat') {
     $appName = 'WeChat'
     $hookPy = Join-Path $root 'tools\wait_wechat.py'
+    $hookArgs = @()
 } else {
     $appName = 'QQ'
-    $hookPy = Join-Path $root 'tools\wait_opensdk.py'
+    $hookArgs = @()
+    if ($PSBoundParameters.ContainsKey('Duration')) { $hookArgs += @('--duration', $Duration) }
+    if ($PSBoundParameters.ContainsKey('Interval')) { $hookArgs += @('--interval', $Interval) }
+    if ($PSBoundParameters.ContainsKey('Addr')) { $hookArgs += @('--addr', $Addr) }
+    if ($Fixed -or $hookArgs.Count -gt 0) {
+        $hookPy = Join-Path $root 'tools\wait_opensdk_fixed.py'
+    } else {
+        $hookPy = Join-Path $root 'tools\wait_opensdk.py'
+    }
 }
+if (-not (Test-Path $hookPy)) { throw "hook script not found: $hookPy" }
+Write-Host "Hook script: $(Split-Path -Leaf $hookPy)"
 
 $adb = Join-Path $PSScriptRoot 'platform-tools\adb.exe'
 if (-not (Test-Path $adb)) { throw "adb not found: $adb" }
@@ -75,5 +101,5 @@ if (-not $running) {
 
 Write-Host "[3/3] Hook $appName signature spoof (keep this window open, Ctrl-C to stop)" -ForegroundColor Cyan
 $env:PYTHONIOENCODING = 'utf-8'
-& $py @pyArgs $hookPy
-#https://github.com/guiheng123/budaolepao禁止倒卖
+& $py @pyArgs $hookPy @hookArgs
+#https://github.com/guiheng123/budaolepao

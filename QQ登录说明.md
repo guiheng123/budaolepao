@@ -26,6 +26,12 @@ pip install -r requirements.txt
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\start_hook.ps1
 ```
+若QQ登陆时卡在 `连上 frida 127.0.0.1:27042，等待 com.tencent.mobileqq:openSdk 出现 ...` 且无输出或报错，可尝试
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\start_hook.ps1 -Fixed
+```
+
 在终端输入 1
 
 脚本依次做三件事：`adb connect/root/forward tcp:27042` → 推送并启动 frida-server → 常驻运行
@@ -33,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File tools\start_hook.ps1
 
 ### 3. 登录
 
-打开步道乐跑 → 「点击登录」→「QQ登录」→ 授权页直接点「同意」
+打开步道乐跑 → 「点击登录」→「QQ登录」
 
 脚本输出应为：
 
